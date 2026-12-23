@@ -1,0 +1,90 @@
+-- =====================================================================
+--  Aurora Retail — Week 6 extension
+--  Database Management and Big Data · Executive Master's Programme
+--
+--  Why this exists: the Week 1 database is perfectly tidy. Every customer
+--  has ordered, every product has sold, every category has products. That
+--  is unrealistic, and it makes an OUTER JOIN pointless — there is nothing
+--  for it to find. This script adds the gaps that a real business has.
+--
+--  TO START AGAIN AT ANY POINT: run week1_lab_setup.sql, then
+--  week5_lab_extend.sql, then this one. In that order, as many times as
+--  you like. Between them they rebuild everything and clear away every
+--  practice table the lab sheets ask you to create.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 0. Clear away practice tables from the Week 5 and Week 6 sheets, and
+--    this script's own rows, so the whole thing is safe to re-run.
+--    Children before parents.
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS product_supplier;
+DROP TABLE IF EXISTS supplier_contact;
+DROP TABLE IF EXISTS suppliers;
+DROP TABLE IF EXISTS warehouse_staff;
+DROP TABLE IF EXISTS warehouses;
+DROP TABLE IF EXISTS city_pairs;
+DROP TABLE IF EXISTS sizes;
+DROP TABLE IF EXISTS colours;
+
+DELETE FROM products   WHERE product_id  IN (120, 121);
+DELETE FROM customers  WHERE customer_id IN (1011, 1012);
+DELETE FROM categories WHERE category_id = 7;
+
+-- ---------------------------------------------------------------------
+-- 1. Two customers who have signed up and never bought anything.
+--    They are the whole point of a LEFT JOIN.
+-- ---------------------------------------------------------------------
+INSERT INTO customers (customer_id, full_name, city, email, signup_date, phone) VALUES
+    (1011, 'Nalan Ozkan',  'Bursa',    'nalan.ozkan@example.com',  '2026-09-14', '+90 533 771 2088'),
+    (1012, 'Tomas Novak',  'Istanbul', 'tomas.novak@example.com',  '2026-10-02', NULL);
+
+-- ---------------------------------------------------------------------
+-- 2. Two products that have never appeared on an order line.
+--    New lines, added to the catalogue, not yet sold.
+-- ---------------------------------------------------------------------
+INSERT INTO products (product_id, product_name, category_id, unit_price, stock_qty) VALUES
+    (120, 'Folding Garden Chair', 3,  760.00, 24),
+    (121, 'Desk Lamp Arc',        2,  540.00, 16);
+
+-- ---------------------------------------------------------------------
+-- 3. A category created before its range launched, so it holds nothing.
+-- ---------------------------------------------------------------------
+INSERT INTO categories (category_id, category_name) VALUES
+    (7, 'Garden & Outdoor');
+
+-- ---------------------------------------------------------------------
+-- 4. Two tiny lookup tables, used once to show a deliberate CROSS JOIN.
+-- ---------------------------------------------------------------------
+CREATE TABLE sizes (
+    size_name VARCHAR(20) NOT NULL PRIMARY KEY
+);
+INSERT INTO sizes (size_name) VALUES ('Small'), ('Medium'), ('Large');
+
+CREATE TABLE colours (
+    colour_name VARCHAR(20) NOT NULL PRIMARY KEY
+);
+INSERT INTO colours (colour_name) VALUES ('Navy'), ('Grey');
+
+-- ---------------------------------------------------------------------
+-- Self-check: you should see 12 customers, 14 products, 5 categories,
+-- and then 2 / 2 / 1 for the three gaps this script created.
+-- ---------------------------------------------------------------------
+SELECT COUNT(*) AS customers  FROM customers;
+SELECT COUNT(*) AS products   FROM products;
+SELECT COUNT(*) AS categories FROM categories;
+
+SELECT COUNT(*) AS customers_who_never_ordered
+  FROM customers c
+  LEFT JOIN orders o ON o.customer_id = c.customer_id
+ WHERE o.order_id IS NULL;
+
+SELECT COUNT(*) AS products_never_sold
+  FROM products p
+  LEFT JOIN order_items oi ON oi.product_id = p.product_id
+ WHERE oi.product_id IS NULL;
+
+SELECT COUNT(*) AS categories_with_no_products
+  FROM categories c
+  LEFT JOIN products p ON p.category_id = c.category_id
+ WHERE p.product_id IS NULL;

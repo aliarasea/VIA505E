@@ -1,0 +1,80 @@
+-- =====================================================================
+--  Aurora Retail — Week 5 extension
+--  Database Management and Big Data · Executive Master's Programme
+--
+--  Run week1_lab_setup.sql FIRST, then run this script.
+--
+--  Why this exists: the Week 1 database declares every column NOT NULL,
+--  which is excellent design and useless for practising NULL. This script
+--  adds three nullable columns that are missing for honest business
+--  reasons — not to be awkward.
+--
+--  Works on PostgreSQL and on SQLite. Safe to re-run? NO — run it once.
+--  If you need to start again, re-run week1_lab_setup.sql first.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. customers.phone — not every customer gave us one
+-- ---------------------------------------------------------------------
+ALTER TABLE customers ADD COLUMN phone VARCHAR(20);
+
+UPDATE customers SET phone = '+90 532 118 4420' WHERE customer_id = 1001;
+UPDATE customers SET phone = '+90 533 907 6611' WHERE customer_id = 1002;
+UPDATE customers SET phone = '+90 505 224 8137' WHERE customer_id = 1004;
+UPDATE customers SET phone = '+90 542 660 3309' WHERE customer_id = 1005;
+UPDATE customers SET phone = '+90 536 441 9025' WHERE customer_id = 1007;
+UPDATE customers SET phone = '+90 507 318 7742' WHERE customer_id = 1009;
+UPDATE customers SET phone = '+90 544 102 5583' WHERE customer_id = 1010;
+--   1003, 1006 and 1008 are left NULL: they signed up through the web
+--   form, which does not ask for a telephone number.
+
+-- ---------------------------------------------------------------------
+-- 2. orders.shipped_date — an order that has not shipped has no date
+--    NULL here means "has not happened yet", which is the honest use
+--    of NULL. Note it is NULL for CANCELLED as well as PROCESSING.
+-- ---------------------------------------------------------------------
+ALTER TABLE orders ADD COLUMN shipped_date DATE;
+
+UPDATE orders SET shipped_date = '2025-11-06' WHERE order_id = 5001;
+UPDATE orders SET shipped_date = '2025-11-11' WHERE order_id = 5002;
+UPDATE orders SET shipped_date = '2025-11-17' WHERE order_id = 5003;
+UPDATE orders SET shipped_date = '2025-12-03' WHERE order_id = 5004;
+UPDATE orders SET shipped_date = '2025-12-08' WHERE order_id = 5005;
+UPDATE orders SET shipped_date = '2025-12-14' WHERE order_id = 5006;
+UPDATE orders SET shipped_date = '2025-12-20' WHERE order_id = 5007;
+UPDATE orders SET shipped_date = '2026-01-09' WHERE order_id = 5008;
+UPDATE orders SET shipped_date = '2026-01-16' WHERE order_id = 5009;
+UPDATE orders SET shipped_date = '2026-01-27' WHERE order_id = 5010;
+UPDATE orders SET shipped_date = '2026-02-04' WHERE order_id = 5011;
+UPDATE orders SET shipped_date = '2026-02-12' WHERE order_id = 5012;
+UPDATE orders SET shipped_date = '2026-02-23' WHERE order_id = 5013;
+UPDATE orders SET shipped_date = '2026-03-05' WHERE order_id = 5014;
+UPDATE orders SET shipped_date = '2026-03-16' WHERE order_id = 5015;
+UPDATE orders SET shipped_date = '2026-03-27' WHERE order_id = 5016;
+UPDATE orders SET shipped_date = '2026-04-10' WHERE order_id = 5017;
+--   5018 CANCELLED, 5019 and 5020 PROCESSING — all three stay NULL.
+
+-- ---------------------------------------------------------------------
+-- 3. order_items.discount_pct — a discount is the exception, not the rule
+--    NULL means "no discount was applied". Deliberately NOT zero, so
+--    that arithmetic with it misbehaves in the way the lecture described.
+-- ---------------------------------------------------------------------
+ALTER TABLE order_items ADD COLUMN discount_pct NUMERIC(4,2);
+
+UPDATE order_items SET discount_pct = 10.00 WHERE order_id = 5001 AND product_id = 101;
+UPDATE order_items SET discount_pct =  5.00 WHERE order_id = 5004 AND product_id = 102;
+UPDATE order_items SET discount_pct = 15.00 WHERE order_id = 5009 AND product_id = 105;
+UPDATE order_items SET discount_pct = 20.00 WHERE order_id = 5012 AND product_id = 112;
+UPDATE order_items SET discount_pct =  5.00 WHERE order_id = 5014 AND product_id = 101;
+UPDATE order_items SET discount_pct = 10.00 WHERE order_id = 5017 AND product_id = 103;
+--   The other 25 lines stay NULL.
+
+-- ---------------------------------------------------------------------
+-- Self-check: you should see 3 / 3 / 25
+-- ---------------------------------------------------------------------
+SELECT 'customers with no phone'   AS check_name, COUNT(*) AS n
+  FROM customers   WHERE phone IS NULL
+UNION ALL
+SELECT 'orders not yet shipped',   COUNT(*) FROM orders      WHERE shipped_date IS NULL
+UNION ALL
+SELECT 'order lines, no discount', COUNT(*) FROM order_items WHERE discount_pct IS NULL;
